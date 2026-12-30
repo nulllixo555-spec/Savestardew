@@ -1,0 +1,50 @@
+name: Compilar Manual Save
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar referencias do jogo e do SMAPI
+        uses: actions/checkout@v4
+        with:
+          repository: StardewModders/mod-reference-assemblies
+          ref: SDV1.6.15-SMAPI4.4.0
+          path: refs
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Extrair codigo
+        run: |
+          ZIP=$(ls -t ManualSave*.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Envie o ManualSave-fonte.zip para a raiz. Arquivos encontrados:"
+            ls -a
+            exit 1
+          fi
+          unzip -o "$ZIP"
+
+      - name: Compilar
+        run: >
+          dotnet build ManualSave/ManualSave.csproj -c Release
+          -p:GamePath="$GITHUB_WORKSPACE/refs"
+          -p:EnableModDeploy=false
+          -p:EnableModZip=false
+
+      - name: Montar pasta do mod
+        run: |
+          mkdir -p saida/ManualSave
+          cp ManualSave/bin/Release/net6.0/ManualSave.dll saida/ManualSave/
+          cp ManualSave/manifest.json saida/ManualSave/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ManualSave-mod
+          path: saida/
