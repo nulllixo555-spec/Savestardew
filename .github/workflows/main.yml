@@ -1,0 +1,28 @@
+name: Compilar Manual Save
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: StardewModders/mod-reference-assemblies
+          ref: SDV1.6.15-SMAPI4.4.0
+          path: refs
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: unzip -o ManualSave-fonte.zip
+      - run: >
+          dotnet build ManualSave/ManualSave.csproj -c Release
+          -p:GamePath="$GITHUB_WORKSPACE/refs"
+          -p:EnableModDeploy=false
+          -p:EnableModZip=false
+      - run: |
+          mkdir -p saida/ManualSave
+          cp ManualSave/bin/Release/net6.0/ManualSave.dll ManualSave/manifest.json saida/ManualSave/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ManualSave-mod
+          path: saida/
